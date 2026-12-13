@@ -1,0 +1,141 @@
+import unittest
+import tempfile
+import os
+import io
+from contextlib import redirect_stdout
+
+from mlfq import load_processes, simulate_mlfq
+
+
+class TestMLFQ(unittest.TestCase):
+
+    def create_csv(self, content):
+        """Create a temporary CSV file for testing."""
+        temp = tempfile.NamedTemporaryFile(
+            mode="w",
+            suffix=".csv",
+            delete=False
+        )
+        temp.write(content)
+        temp.close()
+        self.addCleanup(os.unlink, temp.name)
+        return temp.name
+
+    def test_load_processes_from_csv(self):
+        filename = self.create_csv(
+            "pid,arrival,burst\n"
+            "P1,0,5\n"
+            "P2,2,3\n"
+        )
+
+        processes = load_processes(filename)
+
+        self.assertEqual(len(processes), 2)
+        self.assertEqual(processes[0]["pid"], "P1")
+        self.assertEqual(processes[1]["pid"], "P2")
+
+    def test_reject_negative_arrival(self):
+        filename = self.create_csv(
+            "pid,arrival,burst\n"
+            "P1,-1,5\n"
+        )
+
+        with self.assertRaises(ValueError):
+            load_processes(filename)
+
+    def test_reject_zero_burst(self):
+        filename = self.create_csv(
+            "pid,arrival,burst\n"
+            "P1,0,0\n"
+        )
+
+        with self.assertRaises(ValueError):
+            load_processes(filename)
+
+    def test_reject_duplicate_process_ids(self):
+        filename = self.create_csv(
+            "pid,arrival,burst\n"
+            "P1,0,5\n"
+            "P1,2,3\n"
+        )
+
+        with self.assertRaises(ValueError):
+            load_processes(filename)
+
+    def test_processes_are_sorted_by_arrival(self):
+        filename = self.create_csv(
+            "pid,arrival,burst\n"
+            "P2,5,3\n"
+            "P1,0,4\n"
+        )
+
+        processes = load_processes(filename)
+
+        self.assertEqual(processes[0]["pid"], "P1")
+        self.assertEqual(processes[1]["pid"], "P2")
+
+    def test_process_demoted_after_q0_quantum(self):
+        filename = self.create_csv(
+            "pid,arrival,burst\n"
+            "P1,0,3\n"
+        )
+
+        processes = load_processes(filename)
+
+        output = io.StringIO()
+
+        with redirect_stdout(output):
+            simulate_mlfq(processes)
+
+        result = output.getvalue()
+
+        self.assertIn("moves from Q0 to Q1", result)
+        self.assertIn("P1 COMPLETED", result)
+
+    def test_all_processes_complete(self):
+        filename = self.create_csv(
+            "pid,arrival,burst\n"
+            "P1,0,2\n"
+            "P2,0,3\n"
+        )
+
+        processes = load_processes(filename)
+
+        output = io.StringIO()
+
+        with redirect_stdout(output):
+            simulate_mlfq(processes)
+
+        result = output.getvalue()
+
+        self.assertIn("P1 COMPLETED", result)
+        self.assertIn("P2 COMPLETED", result)
+        self.assertIn("SIMULATION RESULTS", result)
+
+
+    def test_hand_calculated_single_process_result(self):
+        filename = self.create_csv(
+            "pid,arrival,burst\n"
+            "P1,0,2\n"
+        )
+
+        processes = load_processes(filename)
+        output = io.StringIO()
+
+        with redirect_stdout(output):
+            simulate_mlfq(processes)
+
+        result = output.getvalue()
+
+        self.assertIn(
+            "P1 | Waiting: 0 ms | Turnaround: 2 ms | Completion: 2 ms",
+            result
+        )
+        self.assertIn("Total elapsed time: 2 ms", result)
+        self.assertIn("Context switches: 0", result)
+        self.assertIn("Average waiting time: 0.00 ms", result)
+        self.assertIn("Average turnaround time: 2.00 ms", result)
+
+
+if __name__ == "__main__":
+    unittest.main()
