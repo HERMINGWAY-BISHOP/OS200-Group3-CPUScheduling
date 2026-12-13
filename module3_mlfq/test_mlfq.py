@@ -200,6 +200,98 @@ class TestMLFQ(unittest.TestCase):
         self.assertIn("P3 COMPLETED", result)
 
 
+    def test_reject_missing_csv_headers(self):
+        filename = self.create_csv("")
+
+        with self.assertRaises(ValueError):
+            load_processes(filename)
+
+    def test_reject_incorrect_csv_columns(self):
+        filename = self.create_csv(
+            "pid,start,duration\n"
+            "P1,0,5\n"
+        )
+
+        with self.assertRaises(ValueError):
+            load_processes(filename)
+
+    def test_reject_empty_process_id(self):
+        filename = self.create_csv(
+            "pid,arrival,burst\n"
+            ",0,5\n"
+        )
+
+        with self.assertRaises(ValueError):
+            load_processes(filename)
+
+    def test_reject_missing_arrival(self):
+        filename = self.create_csv(
+            "pid,arrival,burst\n"
+            "P1,,5\n"
+        )
+
+        with self.assertRaises(ValueError):
+            load_processes(filename)
+
+    def test_reject_missing_burst(self):
+        filename = self.create_csv(
+            "pid,arrival,burst\n"
+            "P1,0,\n"
+        )
+
+        with self.assertRaises(ValueError):
+            load_processes(filename)
+
+    def test_reject_non_numeric_arrival(self):
+        filename = self.create_csv(
+            "pid,arrival,burst\n"
+            "P1,abc,5\n"
+        )
+
+        with self.assertRaises(ValueError):
+            load_processes(filename)
+
+    def test_reject_non_numeric_burst(self):
+        filename = self.create_csv(
+            "pid,arrival,burst\n"
+            "P1,0,abc\n"
+        )
+
+        with self.assertRaises(ValueError):
+            load_processes(filename)
+
+    def test_reject_duplicate_csv_headers(self):
+        filename = self.create_csv(
+            "pid,arrival,arrival\n"
+            "P1,0,5\n"
+        )
+
+        with self.assertRaises(ValueError):
+            load_processes(filename)
+
+    def test_reject_extra_csv_values(self):
+        filename = self.create_csv(
+            "pid,arrival,burst\n"
+            "P1,0,5,unexpected\n"
+        )
+
+        with self.assertRaises(ValueError):
+            load_processes(filename)
+
+    def test_accept_blank_lines_between_processes(self):
+        filename = self.create_csv(
+            "pid,arrival,burst\n"
+            "P1,0,5\n"
+            "\n"
+            "P2,2,3\n"
+        )
+
+        processes = load_processes(filename)
+
+        self.assertEqual(len(processes), 2)
+        self.assertEqual(processes[0]["pid"], "P1")
+        self.assertEqual(processes[1]["pid"], "P2")
+
     def test_reject_wrong_number_of_quanta(self):
         with self.assertRaises(ValueError):
             validate_scheduler_settings([2, 4])

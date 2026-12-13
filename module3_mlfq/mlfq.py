@@ -34,30 +34,85 @@ def validate_scheduler_settings(
 
 
 def load_processes(filename, quanta=None):
+    """Load and validate processes from a CSV file."""
+
     quanta = validate_scheduler_settings(quanta)
     processes = []
 
     with open(filename, "r", newline="") as file:
         reader = csv.DictReader(file)
 
+        if not reader.fieldnames:
+            raise ValueError("CSV file is empty or has no header.")
+
+        # Normalize column names.
+        headers = [
+            header.strip().lower() if header else ""
+            for header in reader.fieldnames
+        ]
+
+        if len(headers) != len(set(headers)):
+            raise ValueError("CSV contains duplicate column names.")
+
         required = {"pid", "arrival", "burst"}
 
-        if not required.issubset(reader.fieldnames or []):
+        if not required.issubset(headers):
             raise ValueError(
                 "CSV must contain pid, arrival and burst columns."
             )
 
+        reader.fieldnames = headers
+
         for row in reader:
-            pid = row["pid"].strip()
-            arrival = int(row["arrival"])
-            burst = int(row["burst"])
+            row_number = reader.line_num
+
+            # Reject rows containing more values than the header.
+            if None in row:
+                raise ValueError(
+                    f"CSV row {row_number} contains extra values."
+                )
+
+            pid = (row.get("pid") or "").strip()
+            arrival_text = (row.get("arrival") or "").strip()
+            burst_text = (row.get("burst") or "").strip()
 
             if not pid:
-                raise ValueError("Process ID cannot be empty.")
-
-            if arrival < 0 or burst <= 0:
                 raise ValueError(
-                    "Arrival must be non-negative and burst positive."
+                    f"CSV row {row_number}: Process ID cannot be empty."
+                )
+
+            if not arrival_text:
+                raise ValueError(
+                    f"CSV row {row_number}: Arrival time cannot be empty."
+                )
+
+            if not burst_text:
+                raise ValueError(
+                    f"CSV row {row_number}: Burst time cannot be empty."
+                )
+
+            try:
+                arrival = int(arrival_text)
+            except ValueError:
+                raise ValueError(
+                    f"CSV row {row_number}: Arrival time must be an integer."
+                )
+
+            try:
+                burst = int(burst_text)
+            except ValueError:
+                raise ValueError(
+                    f"CSV row {row_number}: Burst time must be an integer."
+                )
+
+            if arrival < 0:
+                raise ValueError(
+                    f"CSV row {row_number}: Arrival time cannot be negative."
+                )
+
+            if burst <= 0:
+                raise ValueError(
+                    f"CSV row {row_number}: Burst time must be positive."
                 )
 
             processes.append({
