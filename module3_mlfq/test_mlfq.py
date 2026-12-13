@@ -137,5 +137,64 @@ class TestMLFQ(unittest.TestCase):
         self.assertIn("Average turnaround time: 2.00 ms", result)
 
 
+    def test_q0_arrival_preempts_running_q1_process(self):
+        filename = self.create_csv(
+            "pid,arrival,burst\n"
+            "P1,0,8\n"
+            "P2,3,2\n"
+        )
+
+        processes = load_processes(filename)
+        output = io.StringIO()
+
+        with redirect_stdout(output):
+            simulate_mlfq(
+                processes,
+                quanta=[2, 4, 8],
+                context_switch_cost=0
+            )
+
+        result = output.getvalue()
+
+        self.assertIn("P1 PREEMPTED", result)
+        self.assertIn("Running P2 in Q0", result)
+
+        preemption_position = result.index("P1 PREEMPTED")
+        p2_position = result.index("Running P2 in Q0")
+
+        self.assertLess(preemption_position, p2_position)
+        self.assertIn("P1 COMPLETED", result)
+        self.assertIn("P2 COMPLETED", result)
+
+    def test_q0_arrival_during_context_switch_gets_priority(self):
+        filename = self.create_csv(
+            "pid,arrival,burst\n"
+            "P1,0,4\n"
+            "P2,0,4\n"
+            "P3,7,1\n"
+        )
+
+        processes = load_processes(filename)
+        output = io.StringIO()
+
+        with redirect_stdout(output):
+            simulate_mlfq(
+                processes,
+                quanta=[2, 4, 8],
+                context_switch_cost=2
+            )
+
+        result = output.getvalue()
+
+        self.assertIn("P3 arrives and enters Q0", result)
+        self.assertIn("Time 8: Running P3 in Q0", result)
+
+        p3_position = result.index("Time 8: Running P3 in Q0")
+        p1_position = result.index("Running P1 in Q1")
+
+        self.assertLess(p3_position, p1_position)
+        self.assertIn("P3 COMPLETED", result)
+
+
 if __name__ == "__main__":
     unittest.main()
