@@ -4,7 +4,11 @@ import os
 import io
 from contextlib import redirect_stdout
 
-from mlfq import load_processes, simulate_mlfq
+from mlfq import (
+    load_processes,
+    simulate_mlfq,
+    validate_scheduler_settings
+)
 
 
 class TestMLFQ(unittest.TestCase):
@@ -194,6 +198,35 @@ class TestMLFQ(unittest.TestCase):
 
         self.assertLess(p3_position, p1_position)
         self.assertIn("P3 COMPLETED", result)
+
+
+    def test_reject_wrong_number_of_quanta(self):
+        with self.assertRaises(ValueError):
+            validate_scheduler_settings([2, 4])
+
+    def test_reject_zero_quantum(self):
+        with self.assertRaises(ValueError):
+            validate_scheduler_settings([2, 0, 8])
+
+    def test_reject_negative_quantum(self):
+        with self.assertRaises(ValueError):
+            validate_scheduler_settings([2, -4, 8])
+
+    def test_reject_non_integer_quantum(self):
+        with self.assertRaises(ValueError):
+            validate_scheduler_settings([2, 4.5, 8])
+
+    def test_reject_negative_context_switch_cost(self):
+        with self.assertRaises(ValueError):
+            validate_scheduler_settings([2, 4, 8], -1)
+
+    def test_reject_non_integer_context_switch_cost(self):
+        with self.assertRaises(ValueError):
+            validate_scheduler_settings([2, 4, 8], 1.5)
+
+    def test_accept_zero_context_switch_cost(self):
+        settings = validate_scheduler_settings([2, 4, 8], 0)
+        self.assertEqual(settings, [2, 4, 8])
 
 
 if __name__ == "__main__":

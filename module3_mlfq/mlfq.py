@@ -10,9 +10,31 @@ DEFAULT_CONTEXT_SWITCH_COST = 1
 DEFAULT_CSV_FILE = "processes.csv"
 
 
-def load_processes(filename, quanta=None):
+def validate_scheduler_settings(
+    quanta=None,
+    context_switch_cost=DEFAULT_CONTEXT_SWITCH_COST
+):
+    """Validate MLFQ queue quanta and context-switch cost."""
+
     if quanta is None:
         quanta = DEFAULT_QUANTA
+
+    if not isinstance(quanta, (list, tuple)) or len(quanta) != 3:
+        raise ValueError("Exactly three queue time quanta are required.")
+
+    if any(type(q) is not int or q <= 0 for q in quanta):
+        raise ValueError("Queue time quanta must be positive integers.")
+
+    if type(context_switch_cost) is not int or context_switch_cost < 0:
+        raise ValueError(
+            "Context-switch cost must be a non-negative integer."
+        )
+
+    return list(quanta)
+
+
+def load_processes(filename, quanta=None):
+    quanta = validate_scheduler_settings(quanta)
     processes = []
 
     with open(filename, "r", newline="") as file:
@@ -64,10 +86,12 @@ def load_processes(filename, quanta=None):
     )
 
 
-def simulate_mlfq(processes, quanta=None, context_switch_cost=DEFAULT_CONTEXT_SWITCH_COST):
-
-    if quanta is None:
-        quanta = DEFAULT_QUANTA.copy()
+def simulate_mlfq(
+    processes,
+    quanta=None,
+    context_switch_cost=DEFAULT_CONTEXT_SWITCH_COST
+):
+    quanta = validate_scheduler_settings(quanta, context_switch_cost)
 
     queues = [deque(), deque(), deque()]
     timeline = []
