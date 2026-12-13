@@ -4,7 +4,7 @@
 
 This module implements a Multilevel Feedback Queue (MLFQ) CPU scheduling simulator.
 
-MLFQ is a CPU scheduling algorithm that uses multiple priority queues. Processes begin in the highest-priority queue and move to lower-priority queues when they use their allocated time quantum without completing.
+MLFQ uses multiple priority queues. Processes begin in the highest-priority queue and move to lower-priority queues when they use their allocated time quantum without completing.
 
 This implementation also supports context-switch overhead, CSV process input, a Gantt chart, and process performance metrics.
 
@@ -16,10 +16,12 @@ This implementation also supports context-switch overhead, CSV process input, a 
 - Process information loaded from CSV files.
 - Process arrival and burst-time tracking.
 - Automatic process demotion between queues.
+- Preemption when a higher-priority process arrives.
 - CPU idle-time tracking.
 - Text-based Gantt chart.
 - Waiting time and turnaround time calculations.
 - Completion-time reporting.
+- Command-line help and argument validation.
 - Unit tests for scheduling and context switching.
 
 ## 3. Project Files
@@ -58,24 +60,37 @@ Run with a selected CSV file:
 
     python3 mlfq.py test_cases/normal.csv
 
+Display command-line help:
+
+    python3 mlfq.py --help
+
 ## 6. Custom Scheduling Parameters
 
-The simulator accepts four optional parameters after the CSV filename:
-
-    python3 mlfq.py <csv_file> <Q0> <Q1> <Q2> <context_switch_cost>
+The simulator accepts three optional queue time quanta after the CSV filename.
 
 Example:
 
-    python3 mlfq.py test_cases/normal.csv 3 5 10 2
+    python3 mlfq.py test_cases/normal.csv 3 5 10
 
 This configures:
 
 - Q0 time quantum: 3 ms
 - Q1 time quantum: 5 ms
 - Q2 time quantum: 10 ms
-- Context-switch cost: 2 ms
 
-All queue time quanta must be positive. Context-switch cost must be zero or greater.
+The context-switch cost can be changed using the --context-switch-cost option or its shorter form -c.
+
+Example:
+
+    python3 mlfq.py test_cases/normal.csv 3 5 10 --context-switch-cost 2
+
+Or:
+
+    python3 mlfq.py test_cases/normal.csv 3 5 10 -c 2
+
+This sets the context-switch cost to 2 ms.
+
+All queue time quanta must be positive integers. The context-switch cost must be a non-negative integer.
 
 ## 7. CSV Input Format
 
@@ -92,29 +107,33 @@ CSV files must contain these three columns:
 | arrival | Process arrival time in milliseconds |
 | burst | Total CPU execution time required |
 
-Arrival times cannot be negative, and burst times must be greater than zero.
+Arrival times cannot be negative, and burst times must be greater than zero. Process IDs must be unique.
 
 ## 8. Test Scenarios
 
-Three input scenarios are provided:
+Three input scenarios are provided.
 
 ### Normal arrivals
 
-    python3 mlfq.py test_cases/normal.csv 3 5 10 2
+    python3 mlfq.py test_cases/normal.csv 3 5 10
 
 Tests processes arriving at different times.
 
 ### Simultaneous arrivals
 
-    python3 mlfq.py test_cases/simultaneous_arrivals.csv 3 5 10 2
+    python3 mlfq.py test_cases/simultaneous_arrivals.csv 3 5 10
 
 Tests multiple processes arriving at the same time.
 
 ### Late arrivals
 
-    python3 mlfq.py test_cases/late_arrival.csv 3 5 10 2
+    python3 mlfq.py test_cases/late_arrival.csv 3 5 10
 
 Tests CPU idle periods between process arrivals.
+
+You can add a context-switch cost to any scenario using:
+
+    --context-switch-cost 2
 
 ## 9. Running Unit Tests
 
@@ -122,21 +141,21 @@ Run all module tests:
 
     python3 -m unittest discover -v
 
-The test suite checks:
+The current test suite contains 33 passing tests covering:
 
-- CSV loading.
+- CSV loading and validation.
 - Invalid arrival and burst values.
-- Duplicate process identifiers.
+- Duplicate process identifiers and headers.
 - Process ordering.
 - Queue demotion.
 - Process completion.
+- Higher-priority process preemption.
+- Context-switch arrival handling.
 - Hand-calculated scheduling results.
 - Context-switch counting and reset.
-- Invalid context-switch cost.
+- Invalid scheduling parameters.
 
 ## 10. Performance Metrics
-
-The simulator reports:
 
 ### Completion Time
 
@@ -150,7 +169,7 @@ The time at which a process finishes execution.
 
     Waiting Time = Turnaround Time - Burst Time
 
-The simulator includes context-switch overhead in the elapsed time and waiting-time calculation.
+The simulator includes context-switch overhead in elapsed time and waiting-time calculations.
 
 ### Average Waiting Time
 
@@ -181,9 +200,6 @@ The simulator displays:
 
 ## 12. Testing Status
 
-The module currently has 14 passing unit tests:
+The module currently has 33 passing unit tests.
 
-- 8 MLFQ tests.
-- 6 context-switch tests.
-
-Run the unit-test command above to verify the current results.
+Run the unit-test command above to verify the results.

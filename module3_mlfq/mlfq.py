@@ -1,5 +1,5 @@
 import csv
-import sys
+import argparse
 from collections import deque
 from context_switch import ContextSwitch
 
@@ -358,49 +358,112 @@ def simulate_mlfq(
     )
 
 
-if __name__ == "__main__":
-
+def positive_integer(value):
+    """Accept only positive integers."""
     try:
-        csv_file = (
-            sys.argv[1]
-            if len(sys.argv) > 1
-            else DEFAULT_CSV_FILE
+        number = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(
+            f"{value!r} is not a valid integer."
         )
 
-        quanta = DEFAULT_QUANTA.copy()
-        context_switch_cost = DEFAULT_CONTEXT_SWITCH_COST
-
-        if len(sys.argv) > 2:
-            if len(sys.argv) != 6:
-                raise ValueError(
-                    "Usage: python3 mlfq.py FILE.csv Q0 Q1 Q2 CS_COST"
-                )
-
-            quanta = [int(value) for value in sys.argv[2:5]]
-            context_switch_cost = int(sys.argv[5])
-
-        if any(q <= 0 for q in quanta):
-            raise ValueError("Queue time quanta must be positive.")
-
-        if context_switch_cost < 0:
-            raise ValueError("Context-switch cost cannot be negative.")
-
-        processes = load_processes(csv_file, quanta)
-
-        print(f"\nPROCESSES LOADED FROM: {csv_file}")
-
-        for p in processes:
-            print(
-                f"{p['pid']} | "
-                f"Arrival: {p['arrival']} | "
-                f"Burst: {p['burst']}"
-            )
-
-        simulate_mlfq(
-            processes,
-            quanta,
-            context_switch_cost
+    if number <= 0:
+        raise argparse.ArgumentTypeError(
+            "Queue time quanta must be positive integers."
         )
 
+    return number
+
+
+def non_negative_integer(value):
+    """Accept only non-negative integers."""
+    try:
+        number = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(
+            f"{value!r} is not a valid integer."
+        )
+
+    if number < 0:
+        raise argparse.ArgumentTypeError(
+            "Context-switch cost cannot be negative."
+        )
+
+    return number
+
+
+def parse_arguments():
+    """Read and validate command-line arguments."""
+
+    parser = argparse.ArgumentParser(
+        description="Multilevel Feedback Queue CPU Scheduling Simulator"
+    )
+
+    parser.add_argument(
+        "file",
+        nargs="?",
+        default=DEFAULT_CSV_FILE,
+        help="CSV file containing process information "
+             "(default: processes.csv)"
+    )
+
+    parser.add_argument(
+        "quanta",
+        nargs="*",
+        type=positive_integer,
+        metavar="QUANTUM",
+        help="Exactly three queue quanta: Q0 Q1 Q2"
+    )
+
+    parser.add_argument(
+        "--context-switch-cost",
+        "-c",
+        type=non_negative_integer,
+        default=DEFAULT_CONTEXT_SWITCH_COST,
+        help="Context-switch cost in milliseconds "
+             "(default: 1)"
+    )
+
+    args = parser.parse_args()
+
+    if len(args.quanta) not in (0, 3):
+        parser.error(
+            "Provide either no queue quanta or exactly three: Q0 Q1 Q2."
+        )
+
+    if args.quanta:
+        args.quanta = args.quanta
+    else:
+        args.quanta = DEFAULT_QUANTA.copy()
+
+    return args
+
+
+def main():
+    """Run the MLFQ simulator from command-line arguments."""
+
+    args = parse_arguments()
+
+    processes = load_processes(args.file, args.quanta)
+
+    print(f"\nPROCESSES LOADED FROM: {args.file}")
+
+    for process in processes:
+        print(
+            f"{process['pid']} | "
+            f"Arrival: {process['arrival']} | "
+            f"Burst: {process['burst']}"
+        )
+
+    simulate_mlfq(
+        processes,
+        args.quanta,
+        args.context_switch_cost
+    )
+
+
+if __name__ == "__main__":
+    try:
+        main()
     except (FileNotFoundError, ValueError, KeyError) as error:
         print(f"Error: {error}")
