@@ -128,6 +128,9 @@ def priority_aging(processes, aging_interval):
         t += p.burst
         first_start[p.pid] = start
         completion[p.pid] = t
-        timeline.append((p.pid, start, t))
+        if timeline and timeline[-1][0] == p.pid and timeline[-1][2] == start:
+            timeline[-1] = (p.pid, timeline[-1][1], t)   # extend previous segment
+        else:
+            timeline.append((p.pid, start, t))
 
     return _build_result(procs, timeline, first_start, completion)
