@@ -40,3 +40,52 @@ def _build_result(procs, timeline, first_start, completion):
         "avg_turnaround": sum(r["turnaround"] for r in rows) / n,
         "avg_response": sum(r["response"] for r in rows) / n,
     }
+
+
+def round_robin(processes, quantum):
+    """Round Robin with a settable time quantum."""
+    if quantum <= 0:
+        raise ValueError("quantum must be greater than 0")
+    if not processes:
+        raise ValueError("no processes given")
+
+    procs = sorted(processes, key=lambda p: (p.arrival, p.pid))
+    n = len(procs)
+    remaining = {p.pid: p.burst for p in procs}
+    first_start, completion = {}, {}
+    timeline = []
+    queue = deque()
+    t = 0
+    i = 0  # index of the next process that has not yet arrived
+
+    while len(completion) < n:
+        # admit everything that has arrived by time t
+        while i < n and procs[i].arrival <= t:
+            queue.append(procs[i])
+            i += 1
+
+        if not queue:  # CPU idle: jump to the next arrival
+            nxt = procs[i].arrival
+            timeline.append(("IDLE", t, nxt))
+            t = nxt
+            continue
+
+        p = queue.popleft()
+        run = min(quantum, remaining[p.pid])
+        start = t
+        t += run
+        first_start.setdefault(p.pid, start)
+        remaining[p.pid] -= run
+        timeline.append((p.pid, start, t))
+
+        # new arrivals go in BEFORE the preempted process (tie rule)
+        while i < n and procs[i].arrival <= t:
+            queue.append(procs[i])
+            i += 1
+
+        if remaining[p.pid] > 0:
+            queue.append(p)
+        else:
+            completion[p.pid] = t
+
+    return _build_result(procs, timeline, first_start, completion)
