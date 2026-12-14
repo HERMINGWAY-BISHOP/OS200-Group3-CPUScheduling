@@ -56,9 +56,13 @@ Run with the default process file and settings:
 
     python3 mlfq.py
 
-Run with a selected CSV file:
+Run with a selected CSV or JSON file:
 
     python3 mlfq.py test_cases/normal.csv
+
+Run using a JSON file:
+
+    python3 mlfq.py test_cases/normal.json 3 5 10 -c 2
 
 Display command-line help:
 
@@ -66,7 +70,7 @@ Display command-line help:
 
 ## 6. Custom Scheduling Parameters
 
-The simulator accepts three optional queue time quanta after the CSV filename.
+The simulator accepts three optional queue time quanta after the CSV or JSON filename.
 
 Example:
 
@@ -92,7 +96,7 @@ This sets the context-switch cost to 2 ms.
 
 All queue time quanta must be positive integers. The context-switch cost must be a non-negative integer.
 
-## 7. CSV Input Format
+## 7. Input File Formats
 
 CSV files must contain these three columns:
 
@@ -108,6 +112,25 @@ CSV files must contain these three columns:
 | burst | Total CPU execution time required |
 
 Arrival times cannot be negative, and burst times must be greater than zero. Process IDs must be unique.
+
+JSON files must contain a list of process objects. Each object must have three fields: pid, arrival, and burst.
+
+Example JSON format:
+
+    [
+        {
+            "pid": "P1",
+            "arrival": 0,
+            "burst": 10
+        },
+        {
+            "pid": "P2",
+            "arrival": 1,
+            "burst": 5
+        }
+    ]
+
+Both CSV and JSON inputs are validated before scheduling.
 
 ## 8. Test Scenarios
 
@@ -141,9 +164,9 @@ Run all module tests:
 
     python3 -m unittest discover -v
 
-The current test suite contains 33 passing tests covering:
+The current test suite contains 50 passing tests covering:
 
-- CSV loading and validation.
+- CSV and JSON loading and validation.
 - Invalid arrival and burst values.
 - Duplicate process identifiers and headers.
 - Process ordering.

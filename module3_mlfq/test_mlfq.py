@@ -24,6 +24,96 @@ class TestMLFQ(unittest.TestCase):
         temp.close()
         self.addCleanup(os.unlink, temp.name)
         return temp.name
+    def create_json(self, content):
+        """Create a temporary JSON file for testing."""
+        temp = tempfile.NamedTemporaryFile(
+            mode="w",
+            suffix=".json",
+            delete=False
+        )
+        temp.write(content)
+        temp.close()
+        self.addCleanup(os.unlink, temp.name)
+        return temp.name
+
+    def test_load_processes_from_json(self):
+        filename = self.create_json(
+            '[{"pid":"P1","arrival":0,"burst":5},'
+            '{"pid":"P2","arrival":2,"burst":3}]'
+        )
+
+        processes = load_processes(filename)
+
+        self.assertEqual(len(processes), 2)
+        self.assertEqual(processes[0]["pid"], "P1")
+        self.assertEqual(processes[1]["pid"], "P2")
+        self.assertEqual(processes[0]["remaining"], 5)
+
+    def test_json_processes_are_sorted_by_arrival(self):
+        filename = self.create_json(
+            '[{"pid":"P2","arrival":5,"burst":3},'
+            '{"pid":"P1","arrival":0,"burst":4}]'
+        )
+
+        processes = load_processes(filename)
+
+        self.assertEqual(processes[0]["pid"], "P1")
+        self.assertEqual(processes[1]["pid"], "P2")
+
+    def test_reject_invalid_json(self):
+        filename = self.create_json(
+            '[{"pid":"P1","arrival":0,"burst":5}'
+        )
+
+        with self.assertRaises(ValueError):
+            load_processes(filename)
+
+    def test_reject_empty_json_list(self):
+        filename = self.create_json("[]")
+
+        with self.assertRaises(ValueError):
+            load_processes(filename)
+
+    def test_reject_json_missing_pid(self):
+        filename = self.create_json(
+            '[{"arrival":0,"burst":5}]'
+        )
+
+        with self.assertRaises(ValueError):
+            load_processes(filename)
+
+    def test_reject_negative_json_arrival(self):
+        filename = self.create_json(
+            '[{"pid":"P1","arrival":-1,"burst":5}]'
+        )
+
+        with self.assertRaises(ValueError):
+            load_processes(filename)
+
+    def test_reject_zero_json_burst(self):
+        filename = self.create_json(
+            '[{"pid":"P1","arrival":0,"burst":0}]'
+        )
+
+        with self.assertRaises(ValueError):
+            load_processes(filename)
+
+    def test_reject_duplicate_json_process_ids(self):
+        filename = self.create_json(
+            '[{"pid":"P1","arrival":0,"burst":5},'
+            '{"pid":"P1","arrival":2,"burst":3}]'
+        )
+
+        with self.assertRaises(ValueError):
+            load_processes(filename)
+
+    def test_reject_unsupported_file_format(self):
+        filename = self.create_json(
+            '[{"pid":"P1","arrival":0,"burst":5}]'
+        )
+
+        with self.assertRaises(ValueError):
+            load_processes(filename + ".txt")
 
     def test_load_processes_from_csv(self):
         filename = self.create_csv(

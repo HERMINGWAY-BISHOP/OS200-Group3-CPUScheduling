@@ -1,5 +1,7 @@
 import csv
+import json
 import argparse
+from pathlib import Path
 from collections import deque
 from context_switch import ContextSwitch
 
@@ -33,7 +35,7 @@ def validate_scheduler_settings(
     return list(quanta)
 
 
-def load_processes(filename, quanta=None):
+def _load_csv_processes(filename, quanta=None):
     """Load and validate processes from a CSV file."""
 
     quanta = validate_scheduler_settings(quanta)
@@ -138,6 +140,101 @@ def load_processes(filename, quanta=None):
     return sorted(
         processes,
         key=lambda p: (p["arrival"], p["pid"])
+    )
+
+
+
+def _load_json_processes(filename, quanta=None):
+    """Load and validate processes from a JSON file."""
+
+    quanta = validate_scheduler_settings(quanta)
+
+    try:
+        with open(filename, "r", encoding="utf-8") as file:
+            records = json.load(file)
+    except json.JSONDecodeError as error:
+        raise ValueError(
+            f"Invalid JSON in {filename}: {error}"
+        )
+
+    if not isinstance(records, list):
+        raise ValueError("JSON must contain a list of processes.")
+
+    if not records:
+        raise ValueError("No processes found in JSON.")
+
+    processes = []
+
+    for index, record in enumerate(records, start=1):
+        if not isinstance(record, dict):
+            raise ValueError(
+                f"JSON process {index} must be an object."
+            )
+
+        for field in ("pid", "arrival", "burst"):
+            if field not in record:
+                raise ValueError(
+                    f"JSON process {index}: Missing {field}."
+                )
+
+        pid = record["pid"]
+        arrival = record["arrival"]
+        burst = record["burst"]
+
+        if not isinstance(pid, str) or not pid.strip():
+            raise ValueError(
+                f"JSON process {index}: Process ID must be a non-empty string."
+            )
+
+        if type(arrival) is not int or arrival < 0:
+            raise ValueError(
+                f"JSON process {index}: Arrival must be a non-negative integer."
+            )
+
+        if type(burst) is not int or burst <= 0:
+            raise ValueError(
+                f"JSON process {index}: Burst must be a positive integer."
+            )
+
+        processes.append({
+            "pid": pid.strip(),
+            "arrival": arrival,
+            "burst": burst,
+            "remaining": burst,
+            "queue": 0,
+            "quantum_left": quanta[0],
+            "completion": None,
+            "ready_since": arrival,
+            "waiting": 0
+        })
+
+    pids = [process["pid"] for process in processes]
+
+    if len(pids) != len(set(pids)):
+        raise ValueError("Process IDs must be unique.")
+
+    return sorted(
+        processes,
+        key=lambda process: (
+            process["arrival"],
+            process["pid"]
+        )
+    )
+
+
+def load_processes(filename, quanta=None):
+    """Load processes automatically from CSV or JSON."""
+
+    extension = Path(filename).suffix.lower()
+
+    if extension == ".csv":
+        return _load_csv_processes(filename, quanta)
+
+    if extension == ".json":
+        return _load_json_processes(filename, quanta)
+
+    raise ValueError(
+        "Unsupported file format. Please use a .csv or .json file."
     )
 
 
@@ -403,7 +500,7 @@ def parse_arguments():
         "file",
         nargs="?",
         default=DEFAULT_CSV_FILE,
-        help="CSV file containing process information "
+        help="CSV or JSON file containing process information "
              "(default: processes.csv)"
     )
 
