@@ -89,3 +89,45 @@ def round_robin(processes, quantum):
             completion[p.pid] = t
 
     return _build_result(procs, timeline, first_start, completion)
+
+
+def priority_aging(processes, aging_interval):
+    """Non-preemptive priority scheduling with aging (smaller number = higher priority)."""
+    if aging_interval <= 0:
+        raise ValueError("aging_interval must be greater than 0")
+    if not processes:
+        raise ValueError("no processes given")
+
+    procs = sorted(processes, key=lambda p: (p.arrival, p.pid))
+    n = len(procs)
+    waiting_list = []
+    first_start, completion = {}, {}
+    timeline = []
+    t = 0
+    i = 0
+
+    def effective(p):
+        return max(0, p.priority - (t - p.arrival) // aging_interval)
+
+    while len(completion) < n:
+        while i < n and procs[i].arrival <= t:
+            waiting_list.append(procs[i])
+            i += 1
+
+        if not waiting_list:  # idle gap
+            nxt = procs[i].arrival
+            timeline.append(("IDLE", t, nxt))
+            t = nxt
+            continue
+
+        # lowest effective priority; ties -> earlier arrival, then smaller pid
+        p = min(waiting_list, key=lambda p: (effective(p), p.arrival, p.pid))
+        waiting_list.remove(p)
+
+        start = t
+        t += p.burst
+        first_start[p.pid] = start
+        completion[p.pid] = t
+        timeline.append((p.pid, start, t))
+
+    return _build_result(procs, timeline, first_start, completion)
