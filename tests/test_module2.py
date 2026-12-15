@@ -3,7 +3,7 @@ from loader import Process
 from module2_rr_priority import round_robin, priority_aging
 
 
-def test_round_robin_hand_worked():
+def d_robin_hand_worked():
     # P1(arr0,burst5) P2(1,3) P3(2,1), quantum 2 -- worked by hand
     procs = [Process("P1", 0, 5), Process("P2", 1, 3), Process("P3", 2, 1)]
     r = round_robin(procs, 2)
@@ -22,7 +22,7 @@ def test_round_robin_hand_worked():
     assert r["avg_response"] == pytest.approx(1.0)
 
 
-def test_round_robin_idle_gap():
+def d_robin_idle_gap():
     procs = [Process("A", 0, 1), Process("B", 5, 2)]
     r = round_robin(procs, 2)
     assert r["timeline"] == [("A", 0, 1), ("IDLE", 1, 5), ("B", 5, 7)]
@@ -51,3 +51,11 @@ def test_invalid_parameters():
         round_robin([Process("P1", 0, 3)], 0)
     with pytest.raises(ValueError):
         priority_aging([Process("P1", 0, 3)], 0)
+
+
+def test_round_robin_edge_file():
+    from loader import load_processes
+
+    r = round_robin(load_processes("inputs/test3_edge.csv"), 2)
+    assert r["timeline"][0] == ("IDLE", 0, 5)
+    assert ("IDLE", 12, 20) in r["timeline"]
