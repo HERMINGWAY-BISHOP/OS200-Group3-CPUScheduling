@@ -1,0 +1,4 @@
+pid,arrival,burst
+P1,0,3
+P2,15,4
+P3,30,2
