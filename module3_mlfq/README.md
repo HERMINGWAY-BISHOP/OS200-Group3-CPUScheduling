@@ -13,7 +13,7 @@ This implementation also supports context-switch overhead, CSV process input, te
 - Three priority queues: Q0, Q1, and Q2.
 - Configurable time quantum for each queue.
 - Configurable context-switch cost.
-- Process information loaded from CSV files.
+- Process information loaded from CSV and JSON files.
 - Process arrival and burst-time tracking.
 - Automatic process demotion between queues.
 - Preemption when a higher-priority process arrives.
@@ -34,10 +34,12 @@ This implementation also supports context-switch overhead, CSV process input, te
 | context_switch.py | Context-switch management |
 | gantt_chart.py | Graphical SVG Gantt chart generation |
 | test_gantt_chart.py | Graphical Gantt chart unit tests |
+| test_cli.py | Command-line interface tests |
 | test_mlfq.py | MLFQ unit tests |
 | test_context_switch.py | Context-switch unit tests |
 | processes.csv | Default process input |
 | test_cases/normal.csv | Normal arrival scenario |
+| test_cases/normal.json | Normal arrival scenario in JSON format |
 | test_cases/simultaneous_arrivals.csv | Simultaneous arrival scenario |
 | test_cases/late_arrival.csv | Late arrival scenario |
 
@@ -172,7 +174,7 @@ Run all module tests:
 
     python3 -m unittest discover -v
 
-The current test suite contains 55 passing tests covering:
+The current test suite contains 56 passing tests covering:
 
 - CSV and JSON loading and validation.
 - Invalid arrival and burst values.
@@ -232,6 +234,6 @@ The simulator displays:
 
 ## 12. Testing Status
 
-The module currently has 33 passing unit tests.
+The module currently has 56 passing unit tests.
 
 Run the unit-test command above to verify the results.
