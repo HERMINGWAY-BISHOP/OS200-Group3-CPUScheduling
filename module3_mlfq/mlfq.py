@@ -162,6 +162,14 @@ def _load_json_processes(filename, quanta=None):
             f"Invalid JSON in {filename}: {error}"
         )
 
+    # Accept either a list or an object containing a processes list.
+    if isinstance(records, dict):
+        if "processes" not in records:
+            raise ValueError(
+                "JSON object must contain a 'processes' list."
+            )
+        records = records["processes"]
+
     if not isinstance(records, list):
         raise ValueError("JSON must contain a list of processes.")
 

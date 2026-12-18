@@ -49,6 +49,21 @@ class TestMLFQ(unittest.TestCase):
         self.assertEqual(processes[1]["pid"], "P2")
         self.assertEqual(processes[0]["remaining"], 5)
 
+    def test_load_processes_from_wrapped_json(self):
+        filename = self.create_json(
+            '{"processes": ['
+            '{"pid":"P1","arrival":0,"burst":5},'
+            '{"pid":"P2","arrival":2,"burst":3}'
+            ']}'
+        )
+
+        processes = load_processes(filename)
+
+        self.assertEqual(len(processes), 2)
+        self.assertEqual(processes[0]["pid"], "P1")
+        self.assertEqual(processes[1]["pid"], "P2")
+        self.assertEqual(processes[0]["remaining"], 5)
+
     def test_json_processes_are_sorted_by_arrival(self):
         filename = self.create_json(
             '[{"pid":"P2","arrival":5,"burst":3},'
