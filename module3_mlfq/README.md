@@ -6,7 +6,7 @@ This module implements a Multilevel Feedback Queue (MLFQ) CPU scheduling simulat
 
 MLFQ uses multiple priority queues. Processes begin in the highest-priority queue and move to lower-priority queues when they use their allocated time quantum without completing.
 
-This implementation also supports context-switch overhead, CSV process input, a Gantt chart, and process performance metrics.
+This implementation also supports context-switch overhead, CSV process input, text-based and graphical SVG Gantt charts, and process performance metrics.
 
 ## 2. Features
 
@@ -19,6 +19,8 @@ This implementation also supports context-switch overhead, CSV process input, a 
 - Preemption when a higher-priority process arrives.
 - CPU idle-time tracking.
 - Text-based Gantt chart.
+- Automatic graphical SVG Gantt chart generation.
+- Gantt chart validation tests.
 - Waiting time and turnaround time calculations.
 - Completion-time reporting.
 - Command-line help and argument validation.
@@ -30,6 +32,8 @@ This implementation also supports context-switch overhead, CSV process input, a 
 |---|---|
 | mlfq.py | Main MLFQ scheduling simulator |
 | context_switch.py | Context-switch management |
+| gantt_chart.py | Graphical SVG Gantt chart generation |
+| test_gantt_chart.py | Graphical Gantt chart unit tests |
 | test_mlfq.py | MLFQ unit tests |
 | test_context_switch.py | Context-switch unit tests |
 | processes.csv | Default process input |
@@ -67,6 +71,10 @@ Run using a JSON file:
 Display command-line help:
 
     python3 mlfq.py --help
+
+Every successful simulation also generates a graphical SVG Gantt chart named `gantt_chart.svg` in the module directory. Open it with:
+
+    xdg-open gantt_chart.svg
 
 ## 6. Custom Scheduling Parameters
 
@@ -164,7 +172,7 @@ Run all module tests:
 
     python3 -m unittest discover -v
 
-The current test suite contains 50 passing tests covering:
+The current test suite contains 55 passing tests covering:
 
 - CSV and JSON loading and validation.
 - Invalid arrival and burst values.
@@ -177,6 +185,7 @@ The current test suite contains 50 passing tests covering:
 - Hand-calculated scheduling results.
 - Context-switch counting and reset.
 - Invalid scheduling parameters.
+- Graphical Gantt chart generation and input validation.
 
 ## 10. Performance Metrics
 
