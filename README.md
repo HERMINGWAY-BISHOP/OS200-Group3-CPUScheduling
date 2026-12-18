@@ -19,6 +19,7 @@ It implements different CPU scheduling algorithms and compares their performance
 - Priority Scheduling with Aging
 
 ### Module 3: Multilevel Feedback Queue
+**Module Owner: Koranteng Kwaku Larbi**
 - Multilevel Feedback Queue (MLFQ)
 - Three scheduling queues (Q0, Q1, Q2)
 - Configurable time quanta
