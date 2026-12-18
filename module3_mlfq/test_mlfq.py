@@ -231,6 +231,21 @@ class TestMLFQ(unittest.TestCase):
         self.assertIn("Average turnaround time: 2.00 ms", result)
 
 
+    def test_single_process_returns_correct_timeline(self):
+        filename = self.create_csv(
+            "pid,arrival,burst\n"
+            "P1,0,2\n"
+        )
+
+        processes = load_processes(filename)
+        output = io.StringIO()
+
+        with redirect_stdout(output):
+            timeline = simulate_mlfq(processes)
+
+        self.assertEqual(timeline, [("P1(Q0)", 0, 2)])
+
+
     def test_q0_arrival_preempts_running_q1_process(self):
         filename = self.create_csv(
             "pid,arrival,burst\n"
