@@ -2,6 +2,7 @@ import argparse
 
 from loader import load_processes
 from module1_fcfs_sjf import fcfs, sjf, srtf, print_result
+from module2_rr_priority import round_robin, priority_aging
 
 from module3_mlfq.mlfq import (
     load_processes as load_mlfq_processes,
@@ -22,6 +23,20 @@ def main():
         nargs="?",
         default="inputs/test1_basic.csv",
         help="CSV or JSON process input file"
+    )
+
+    parser.add_argument(
+        "--rr-quantum",
+        type=int,
+        default=2,
+        help="Round Robin time quantum"
+    )
+
+    parser.add_argument(
+        "--aging-interval",
+        type=int,
+        default=3,
+        help="Priority scheduling aging interval"
     )
 
     parser.add_argument(
@@ -46,12 +61,12 @@ def main():
     print("====================================")
     print(f"Input file: {args.file}")
 
-    # Load shared processes for Module 1.
+    # Load shared processes.
     processes = load_processes(args.file)
 
     print(f"Processes loaded: {len(processes)}")
 
-    # Run Module 1 algorithms.
+    # Module 1
     print("\n========== MODULE 1 ==========")
 
     for name, algorithm in (
@@ -61,7 +76,28 @@ def main():
     ):
         print_result(name, algorithm(processes))
 
-    # Load fresh process dictionaries for MLFQ.
+    # Module 2
+    print("\n========== MODULE 2 ==========")
+
+    rr_result = round_robin(
+        processes,
+        args.rr_quantum
+    )
+    print_result(
+        f"ROUND ROBIN (Quantum={args.rr_quantum})",
+        rr_result
+    )
+
+    priority_result = priority_aging(
+        processes,
+        args.aging_interval
+    )
+    print_result(
+        f"PRIORITY WITH AGING (Interval={args.aging_interval})",
+        priority_result
+    )
+
+    # Module 3
     print("\n========== MODULE 3: MLFQ ==========")
 
     mlfq_processes = load_mlfq_processes(
@@ -75,14 +111,14 @@ def main():
         context_switch_cost=args.context_switch_cost
     )
 
-    # Generate the graphical Gantt chart.
+    # Generate graphical MLFQ Gantt chart.
     generate_gantt_chart(
         timeline,
         output_file="module3_mlfq/gantt_chart.svg"
     )
 
     print("\n====================================")
-    print("ALL AVAILABLE ALGORITHMS COMPLETED")
+    print("ALL SCHEDULING ALGORITHMS COMPLETED")
     print("====================================")
 
 
