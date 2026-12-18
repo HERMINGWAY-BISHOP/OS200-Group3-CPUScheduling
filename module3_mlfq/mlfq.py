@@ -4,6 +4,7 @@ import argparse
 from pathlib import Path
 from collections import deque
 from context_switch import ContextSwitch
+from gantt_chart import generate_gantt_chart
 
 
 DEFAULT_QUANTA = [2, 4, 8]
@@ -454,6 +455,8 @@ def simulate_mlfq(
         f"{total_turnaround / total:.2f} ms"
     )
 
+    return timeline
+
 
 def positive_integer(value):
     """Accept only positive integers."""
@@ -552,11 +555,13 @@ def main():
             f"Burst: {process['burst']}"
         )
 
-    simulate_mlfq(
+    timeline = simulate_mlfq(
         processes,
         args.quanta,
         args.context_switch_cost
     )
+
+    generate_gantt_chart(timeline)
 
 
 if __name__ == "__main__":

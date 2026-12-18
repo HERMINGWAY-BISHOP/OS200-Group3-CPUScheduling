@@ -221,3 +221,4 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+module3_mlfq/gantt_chart.svg
